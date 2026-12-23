@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Equipment Inventory Studio</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: '#1B365D',
+            'navy-dark': '#132744',
+            slatebg: '#F4F7FA',
+            bordergray: '#CBD5E1',
+            goldtint: '#F4EFE6',
+            goldborder: '#D6C7A9',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Base iOS-friendly layout */
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #EEF2F6;
+      color: #0F172A;
+      min-height: 100dvh;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Prevent iOS Safari auto-zoom on input focus */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+
+    /* Smooth scrolling & safe area padding */
+    .safe-bottom {
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+
+    /* Status badge colors */
+    .status-ready { background-color: #E2E8F0; color: #1E293B; border-color: #CBD5E1; }
+    .status-listed { background-color: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .status-pending { background-color: #DBEAFE; color: #1E40AF; border-color: #93C5FD; }
+    .status-sold { background-color: #DCFCE7; color: #166534; border-color: #86EFAC; }
+    .status-keep { background-color: #F3E8FF; color: #6B21A8; border-color: #D8B4FE; }
+
+    /* Ruled lines for handwritten print notes */
+    .ruled-lines {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent,
+        transparent 29px,
+        #CBD5E1 29px,
+        #CBD5E1 30px
+      );
+      line-height: 30px;
+    }
+
+    /* Print / PDF Styling — US Letter (8.5" x 11") Portrait */
+    @page {
+      size: letter portrait;
+      margin: 0.35in;
+    }
+
+    @media print {
+      html, body {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        min-height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      /* Ensure each tab prints according to print mode */
+      body.print-mode-items .tab-panel { display: none !important; }
+      body.print-mode-items #tab-items { display: block !important; }
+
+      body.print-mode-summary .tab-panel { display: none !important; }
+      body.print-mode-summary #tab-summary { display: block !important; }
+
+      body.print-mode-instructions .tab-panel { display: none !important; }
+      body.print-mode-instructions #tab-instructions { display: block !important; }
+
+      .print-page-break {
+        page-break-after: always;
+        break-after: page;
+      }
+      .print-page-break:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .item-card {
+        box-shadow: none !important;
+        border: 1.5px solid #1B365D !important;
+        border-radius: 6px !important;
+        margin-bottom: 0 !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+
+      .print-comments-box {
+        min-height: 70px !important;
+      }
+    }
+
+    .print-only {
+      display: none;
+    }
+
+    /* Subtle toast animation */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim {
+      animation: fadeSlideUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-[100dvh]">
+
+  <!-- ==================== TOP APP BAR ==================== -->
+  <header class="no-print sticky top-0 z-30 bg-navy text-white shadow-md">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-white/15 border border-white/30 flex items-center justify-center font-extrabold text-sm tracking-tight">
+          EIS
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight tracking-tight">Equipment Inventory Studio</h1>
+          <div class="flex items-center gap-2 text-xs text-white/80">
+            <span id="save-indicator">● Saved locally</span>
+            <span class="hidden sm:inline text-white/40">|</span>
+            <span class="hidden sm:inline">Target Folder: <strong id="header-folder-name" class="text-white">Musical Equipment Inventory</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-export-pdf" type="button" class="px-3 py-2 rounded-lg bg-white text-navy font-semibold text-xs sm:text-sm hover:bg-slatebg active:scale-95 transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
+          <span>Share / Export PDF</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-navy-dark/60 border-t border-white/10">
+      <div class="max-w-6xl mx-auto px-2 sm:px-4 flex gap-1">
+        <button data-tab="items" class="nav-tab flex-1 sm:flex-none px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-white text-white transition">
+          Items (<span id="nav-item-count">2</span>)
+        </button>
+        <button data-tab="summary" class="nav-tab flex-1 sm:flex-none px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-white/75 hover:text-white transition">
+          Summary &amp; Valuation
+        </button>
+        <button data-tab="instructions" class="nav-tab flex-1 sm:flex-none px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-white/75 hover:text-white transition">
+          Instructions &amp; Notes
+        </button>
+        <button data-tab="settings" class="nav-tab flex-1 sm:flex-none px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-white/75 hover:text-white transition">
+          Settings
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 safe-bottom">
+
+    <!-- ==================== TAB 1: ITEMS ==================== -->
+    <section id="tab-items" class="tab-panel space-y-5">
+      <!-- Action Toolbar -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-3 bg-white p-3 sm:p-4 rounded-xl border border-bordergray shadow-sm">
+        <div>
+          <h2 class="text-base font-bold text-navy">Active Inventory Cards</h2>
+          <p class="text-xs text-slate-600">Tap copy icons for Facebook Marketplace / Excel, or add badged photos from your camera roll.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-add-item" type="button" class="px-4 py-2.5 rounded-lg bg-navy text-white text-sm font-semibold hover:bg-navy-dark active:scale-95 transition flex items-center gap-1.5 shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Add New Item
+          </button>
+          <button id="btn-export-json" type="button" class="px-3 py-2.5 rounded-lg bg-slatebg text-navy border border-bordergray text-xs font-semibold hover:bg-slate-200 transition">
+            Backup JSON
+          </button>
+          <button id="btn-reset-demo" type="button" class="px-3 py-2.5 rounded-lg bg-white text-slate-600 border border-bordergray text-xs font-semibold hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition">
+            Reset Demo
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic Item Cards Container -->
+      <div id="items-container" class="space-y-6"></div>
+    </section>
+
+    <!-- ==================== TAB 2: SUMMARY & VALUATION ==================== -->
+    <section id="tab-summary" class="tab-panel hidden space-y-5">
+      <!-- Dark Navy Print/Screen Banner -->
+      <div class="bg-navy text-white rounded-xl p-4 sm:p-5 shadow-sm">
+        <h2 class="text-base sm:text-lg font-bold tracking-wide uppercase">Equipment Inventory — Summary, Categories &amp; Valuation</h2>
+        <p class="text-xs sm:text-sm text-white/80 mt-0.5">Live totals synced automatically from your active inventory cards.</p>
+      </div>
+
+      <!-- Top Metrics Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <div class="bg-white rounded-xl border border-bordergray p-4 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Items</div>
+          <div id="metric-total-items" class="text-2xl sm:text-3xl font-extrabold text-navy mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-xl border border-bordergray p-4 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Sold Count</div>
+          <div id="metric-sold-count" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">0</div>
+        </div>
+        <div class="bg-goldtint rounded-xl border border-goldborder p-4 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-amber-900">Grand Total Est. Value</div>
+          <div id="metric-grand-total" class="text-2xl sm:text-3xl font-extrabold text-navy mt-1">$0</div>
+        </div>
+      </div>
+
+      <!-- Export Toolbar -->
+      <div class="no-print flex flex-wrap gap-2 bg-white p-3 rounded-xl border border-bordergray shadow-sm">
+        <button id="btn-copy-tsv" type="button" class="px-3.5 py-2.5 rounded-lg bg-navy text-white text-xs sm:text-sm font-semibold hover:bg-navy-dark active:scale-95 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          Copy Summary Table (TSV for Excel/Sheets)
+        </button>
+        <button id="btn-download-csv" type="button" class="px-3.5 py-2.5 rounded-lg bg-slatebg text-navy border border-bordergray text-xs sm:text-sm font-semibold hover:bg-slate-200 transition flex items-center gap-1.5">
+          Share / Download CSV
+        </button>
+        <button id="btn-print-summary" type="button" class="px-3.5 py-2.5 rounded-lg bg-white text-navy border border-bordergray text-xs sm:text-sm font-semibold hover:bg-slatebg transition flex items-center gap-1.5">
+          Print / Save as PDF
+        </button>
+      </div>
+
+      <!-- Summary Table -->
+      <div class="bg-white rounded-xl border border-bordergray shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-navy text-white text-[11px] sm:text-xs uppercase tracking-wider">
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap">Item #</th>
+                <th class="px-3 py-2.5 font-semibold">Brand &amp; Model</th>
+                <th class="px-3 py-2.5 font-semibold">Broad Category</th>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap">Year</th>
+                <th class="px-3 py-2.5 font-semibold">Serial</th>
+                <th class="px-3 py-2.5 font-semibold text-center whitespace-nowrap">Photos</th>
+                <th class="px-3 py-2.5 font-semibold text-right whitespace-nowrap">Est. Value</th>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap">Sale Status</th>
+              </tr>
+            </thead>
+            <tbody id="summary-table-body" class="divide-y divide-bordergray"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Category Subtotals -->
+      <div class="bg-white rounded-xl border border-bordergray shadow-sm overflow-hidden">
+        <div class="bg-slatebg px-4 py-2.5 border-b border-bordergray font-bold text-xs sm:text-sm text-navy uppercase tracking-wide">
+          Category Subtotals
+        </div>
+        <div id="category-subtotals" class="divide-y divide-bordergray text-sm"></div>
+      </div>
+
+      <!-- Visual CSS Bar Chart -->
+      <div class="bg-white rounded-xl border border-bordergray shadow-sm overflow-hidden">
+        <div class="bg-slatebg px-4 py-2.5 border-b border-bordergray font-bold text-xs sm:text-sm text-navy uppercase tracking-wide">
+          Estimated Used Value by Item
+        </div>
+        <div id="valuation-bar-chart" class="p-4 space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: INSTRUCTIONS & NOTES ==================== -->
+    <section id="tab-instructions" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-xl border border-navy shadow-sm overflow-hidden">
+        <!-- Header -->
+        <div class="bg-navy text-white px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold">User Instructions &amp; Field Notes</h2>
+            <p class="text-xs text-white/80">Equipment Inventory Studio — Printable Reference Sheet</p>
+          </div>
+          <button id="btn-print-instructions" type="button" class="no-print px-3.5 py-2 rounded-lg bg-white text-navy text-xs sm:text-sm font-semibold hover:bg-slatebg active:scale-95 transition">
+            Print Instructions &amp; Notes (PDF)
+          </button>
+        </div>
+
+        <div class="p-5 space-y-6">
+          <!-- Editable Instructions -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold uppercase tracking-wide text-navy">iPhone / iPad Workflow Instructions</h3>
+              <button id="btn-toggle-edit-instructions" type="button" class="no-print text-xs font-semibold text-navy underline">
+                Edit Instructions
+              </button>
+            </div>
+
+            <div id="instructions-display" class="bg-slatebg border border-bordergray rounded-lg p-4 text-sm text-slate-800 space-y-2 leading-relaxed whitespace-pre-wrap"></div>
+
+            <textarea id="instructions-editor" class="hidden no-print w-full mt-2 p-3 rounded-lg border border-bordergray bg-white text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-navy" rows="9"></textarea>
+          </div>
+
+          <!-- Owner Notes & Field Checklist -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold uppercase tracking-wide text-navy">Owner Notes &amp; Field Checklist</h3>
+              <span class="no-print text-xs text-slate-500">Auto-saves as you type</span>
+            </div>
+
+            <!-- Interactive Textarea (Screen) -->
+            <textarea id="owner-notes-input" placeholder="Jot down serial numbers to double-check, pickup appointments, buyer contact notes, repair quotes, or garage/storage locations..." class="no-print w-full p-3.5 rounded-lg border border-bordergray bg-white text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-navy" rows="8"></textarea>
+
+            <!-- Print View: Shows typed notes plus ruled lines for handwriting -->
+            <div class="print-only border border-bordergray rounded-lg p-3">
+              <div id="owner-notes-print-text" class="text-sm text-slate-900 whitespace-pre-wrap mb-3"></div>
+              <div class="ruled-lines h-[270px] w-full"></div>
+            </div>
+          </div>
+
+          <!-- Print-only Footer -->
+          <div class="print-only pt-4 border-t border-bordergray flex justify-between text-xs text-slate-500">
+            <span>Equipment Inventory Studio</span>
+            <span>Printed on: <span id="print-date"></span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SETTINGS ==================== -->
+    <section id="tab-settings" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-xl border border-bordergray shadow-sm overflow-hidden">
+        <div class="bg-navy text-white px-5 py-4">
+          <h2 class="text-lg font-bold">App Settings &amp; AI Configuration</h2>
+          <p class="text-xs text-white/80">All settings are saved locally on this device in browser localStorage.</p>
+        </div>
+
+        <div class="p-5 space-y-6">
+          <!-- Gemini API Key -->
+          <div class="space-y-2">
+            <label for="setting-api-key" class="block text-sm font-bold text-navy">Gemini API Key (for "Scan Photos with AI")</label>
+            <p class="text-xs text-slate-600">Stored only on your device and sent directly to Google's <code>gemini-3.5-flash-lite</code> endpoint when you click Scan. Leave blank to enter item details manually.</p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="setting-api-key" type="password" placeholder="Paste your AIza... Gemini API key" class="flex-1 px-3 py-2.5 rounded-lg border border-bordergray focus:outline-none focus:ring-2 focus:ring-navy" />
+              <button id="btn-save-api-key" type="button" class="px-4 py-2.5 rounded-lg bg-navy text-white text-sm font-semibold hover:bg-navy-dark transition">Save Key</button>
+            </div>
+            <div id="api-key-status" class="text-xs font-medium text-slate-500"></div>
+          </div>
+
+          <hr class="border-bordergray" />
+
+          <!-- Gemini AI Model -->
+          <div class="space-y-2">
+            <label for="ai-model-select" class="block text-sm font-bold text-navy">Gemini AI Model</label>
+            <p class="text-xs text-slate-600">Choose <strong>gemini-3.5-flash-lite</strong> for faster scans and higher free-tier reliability, or <strong>gemini-3.8-flash</strong> for deeper detail.</p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <select id="ai-model-select" onchange="localStorage.setItem('eis_ai_model', this.value)" class="flex-1 px-3 py-2.5 rounded-lg border border-bordergray bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy">
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Recommended — Fast)</option>
+                <option value="gemini-3.8-flash">gemini-3.8-flash (Deeper Detail)</option>
+              </select>
+            </div>
+          </div>
+
+          <hr class="border-bordergray" />
+
+          <!-- Gemini AI Model -->
+          <div class="space-y-2">
+            <label for="ai-model-select" class="block text-sm font-bold text-navy">Gemini AI Model</label>
+            <p class="text-xs text-slate-600">Choose <strong>gemini-3.5-flash-lite</strong> for faster scans, or <strong>gemini-3.8-flash</strong> for deeper detail.</p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <select id="ai-model-select" onchange="localStorage.setItem('eis_ai_model', this.value)" class="flex-1 px-3 py-2.5 rounded-lg border border-bordergray bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy">
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Recommended — Fast)</option>
+                <option value="gemini-3.8-flash">gemini-3.8-flash (Deeper Detail)</option>
+              </select>
+            </div>
+          </div>
+
+          <hr class="border-bordergray" />
+
+          <!-- Target Folder Name -->
+          <div class="space-y-2">
+            <label for="setting-folder-name" class="block text-sm font-bold text-navy">Target Google Drive / Files Folder Name</label>
+            <p class="text-xs text-slate-600">Displayed as a reminder when sharing or saving badged JPEGs via the iOS Share Sheet.</p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="setting-folder-name" type="text" value="Musical Equipment Inventory" class="flex-1 px-3 py-2.5 rounded-lg border border-bordergray focus:outline-none focus:ring-2 focus:ring-navy" />
+              <button id="btn-save-folder-name" type="button" class="px-4 py-2.5 rounded-lg bg-slatebg text-navy border border-bordergray text-sm font-semibold hover:bg-slate-200 transition">Save Folder</button>
+            </div>
+          </div>
+
+          <hr class="border-bordergray" />
+
+          <!-- Numbering & Reset -->
+          <div class="space-y-2">
+            <div class="text-sm font-bold text-navy">Inventory Numbering &amp; Reset</div>
+            <p class="text-xs text-slate-600">Current next item number: <strong id="setting-next-num" class="text-navy">#102</strong>. You can reset back to the demo items (#100 &amp; #101) or clear all items to start fresh at #100.</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button id="btn-start-fresh-100" type="button" class="px-4 py-2.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs sm:text-sm font-semibold hover:bg-red-100 transition">
+                Reset / Start Fresh at #100
+              </button>
+              <button id="btn-settings-reset-demo" type="button" class="px-4 py-2.5 rounded-lg bg-white text-slate-700 border border-bordergray text-xs sm:text-sm font-semibold hover:bg-slatebg transition">
+                Restore Demo Items (#100 &amp; #101)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== ADD / EDIT ITEM MODAL ==================== -->
+  <div id="item-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92dvh] flex flex-col overflow-hidden">
+      <div class="bg-navy text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 id="modal-title" class="text-base font-bold">Add New Item</h3>
+        <button id="btn-close-modal" type="button" class="p-1.5 rounded-lg hover:bg-white/15 transition" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="item-form" class="p-4 sm:p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="form-item-number" />
+
+        <!-- Photo Capture & AI Scan Bar -->
+        <div class="bg-slatebg border border-navy/25 rounded-xl p-3 sm:p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-navy uppercase tracking-wide">Photos (1–4 Badged Automatically)</div>
+              <div class="text-[11px] text-slate-600">Take or upload photos first, then tap <strong>Scan Photos with AI</strong> to auto-fill specs.</div>
+            </div>
+            <button id="btn-scan-ai" type="button" class="px-3.5 py-2 rounded-lg bg-navy text-white text-xs font-bold hover:bg-navy-dark active:scale-95 transition flex items-center gap-1.5 shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span id="btn-scan-ai-text">Scan Photos with AI</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="cursor-pointer py-2.5 px-3 rounded-lg bg-white hover:bg-slate-100 border border-navy/40 text-navy text-xs font-semibold text-center transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+              Take Photo (Camera)
+              <input id="modal-camera-input" type="file" accept="image/*" capture="environment" class="hidden" />
+            </label>
+            <label class="cursor-pointer py-2.5 px-3 rounded-lg bg-white hover:bg-slate-100 border border-navy/40 text-navy text-xs font-semibold text-center transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              Upload 1–4 Photos
+              <input id="modal-upload-input" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+          </div>
+
+          <!-- Modal Thumbnail Strip -->
+          <div id="modal-photo-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+          <div id="modal-ai-status" class="hidden text-xs font-medium px-3 py-2 rounded-lg bg-white border border-bordergray text-navy"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-navy mb-1">Brand &amp; Model *</label>
+            <input id="form-title" required type="text" placeholder="e.g., Marshall — JCM800 2203" class="w-full px-3 py-2 rounded-lg border border-bordergray focus:outline-none focus:ring-2 focus:ring-navy" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy mb-1">Broad Category</label>
+            <input id="form-category" type="text" value="Musical Instruments and Equipment" class="w-full px-3 py-2 rounded-lg border border-bordergray focus:outline-none focus:ring-2 focus:ring-navy" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy mb-1">Est. Year</label>
+            <input id="form-year" type="text" placeholder="e.g., c. 1984" class="w-full px-3 py-2 rounded-lg border border-bordergray focus:outline-none focus:ring-2 focus:ring-navy" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy mb-1">Serial Number / Stamp</label>
+            <input id="form-serial" type="text" placeholder="e.g., S/N 12345 or N/A" class="w-full px-3 py-2 rounded-lg border border-bordergray focus:outline-none focus:ring-2 focus:ring-navy" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy mb-1">Est. Used Value ($)</label>
+            <input id="form-value" type="number" min="0" step="1" placeholder="0" class="w-full px-3 py-2 rounded-lg border border-bordergray focus:outline-none focus:ring-2 focus:ring-navy" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy mb-1">Sale Status</label>
+            <select id="form-status" class="w-full px-3 py-2 rounded-lg border border-bordergray bg-white focus:outline-none focus:ring-2 focus:ring-navy">
+              <option value="Ready to List">Ready to List</option>
+              <option value="Listed on FB">Listed on FB</option>
+              <option value="Pending Pickup">Pending Pickup</option>
+              <option value="Sold">Sold</option>
+              <option value="Keep">Keep</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-navy mb-1">Power / Specs</label>
+          <textarea id="form-specs" rows="2" placeholder="Voltage, wattage, impedance, speaker size..." class="w-full px-3 py-2 rounded-lg border border-bordergray focus:outline-none focus:ring-2 focus:ring-navy"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-navy mb-1">Apparent Condition</label>
+          <textarea id="form-condition" rows="2" placeholder="Cosmetic wear, grill cloth, missing knobs, power status..." class="w-full px-3 py-2 rounded-lg border border-bordergray focus:outline-none focus:ring-2 focus:ring-navy"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-navy mb-1">Features &amp; Notes</label>
+          <textarea id="form-features" rows="2" class="w-full px-3 py-2 rounded-lg border border-bordergray focus:outline-none focus:ring-2 focus:ring-navy"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-navy mb-1">History &amp; Interest</label>
+          <textarea id="form-history" rows="2" class="w-full px-3 py-2 rounded-lg border border-bordergray focus:outline-none focus:ring-2 focus:ring-navy"></textarea>
+        </div>
+
+        <div class="bg-slatebg p-3 rounded-lg border border-bordergray space-y-2">
+          <div class="text-xs font-bold text-navy uppercase tracking-wide">Facebook Marketplace Listing</div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Listing Title</label>
+            <input id="form-fb-title" type="text" class="w-full px-3 py-2 rounded-lg border border-bordergray bg-white focus:outline-none focus:ring-2 focus:ring-navy" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Description</label>
+            <textarea id="form-fb-desc" rows="3" placeholder="Write description ending with 'Local pickup only.'" class="w-full px-3 py-2 rounded-lg border border-bordergray bg-white focus:outline-none focus:ring-2 focus:ring-navy"></textarea>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-navy mb-1">Estimate Sources</label>
+          <input id="form-sources" type="text" placeholder="Reverb / eBay sold listings, chassis placard specs" class="w-full px-3 py-2 rounded-lg border border-bordergray focus:outline-none focus:ring-2 focus:ring-navy" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-navy mb-1">Owner Comments</label>
+          <textarea id="form-comments" rows="2" class="w-full px-3 py-2 rounded-lg border border-bordergray focus:outline-none focus:ring-2 focus:ring-navy"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-bordergray">
+          <button id="btn-cancel-modal" type="button" class="px-4 py-2.5 rounded-lg bg-slatebg text-slate-700 font-semibold text-sm">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-lg bg-navy text-white font-semibold text-sm hover:bg-navy-dark shadow-sm">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== PDF EXPORT HELP MODAL ==================== -->
+  <div id="pdf-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white max-w-md w-full rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-navy text-white px-5 py-3.5 font-bold">Share / Export PDF (iPhone &amp; iPad)</div>
+      <div class="p-5 space-y-3 text-sm text-slate-700">
+        <p>When the print preview opens, follow these quick steps to save a crisp, selectable-text PDF straight to Google Drive or Files:</p>
+        <ol class="list-decimal list-inside space-y-1.5 bg-slatebg p-3 rounded-lg border border-bordergray text-xs sm:text-sm">
+          <li>Tap <strong>Open Print Preview</strong> below.</li>
+          <li>On iPhone/iPad, <strong>pinch outward</strong> on the preview thumbnail with two fingers (or tap the Share icon).</li>
+          <li>Tap <strong>Save to Files</strong> → <strong>Google Drive</strong> → <strong>Musical Equipment Inventory</strong>.</li>
+        </ol>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-close-pdf-modal" type="button" class="px-4 py-2 rounded-lg bg-slatebg text-slate-700 font-semibold text-sm">Cancel</button>
+          <button id="btn-confirm-print" type="button" class="px-4 py-2 rounded-lg bg-navy text-white font-semibold text-sm hover:bg-navy-dark">Open Print Preview</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST MESSAGE BOX ==================== -->
+  <div id="toast" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden bg-navy text-white px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium border border-white/20 toast-anim">
+    Copied!
+  </div>
+
+  <script>
+    // =========================================================================
+    // STORAGE KEYS & DEFAULT DATA
+    // =========================================================================
+    const STORAGE_KEY = 'eis_inventory_v1';
+    const INSTRUCTIONS_KEY = 'eis_instructions_v1';
+    const NOTES_KEY = 'eis_notes_v1';
+    const API_KEY_STORAGE = 'eis_gemini_api_key_v1';
+    const FOLDER_STORAGE = 'eis_target_folder_v1';
+
+    const DEFAULT_INSTRUCTIONS = `1. Snap or Upload Photos: Open the "Items" tab, tap "+ Add New Item" (auto-increments starting at #102), and use "Take Photo (Camera)" or "Upload 1–4 Photos".
+2. Auto-Badge Imprinting: Every photo is automatically stamped in the top-left corner with a dark-navy (#1B365D) badge showing its Item and Photo ID (e.g., 102-1, 102-2, 102-3, 102-4).
+3. Scan Photos with AI: Add your Gemini API key once in the "Settings" tab, then tap "Scan Photos with AI" inside the Add/Edit modal to auto-fill Brand/Model, Category, Serial, Year, Specs, Condition, Value, and FB Marketplace copy.
+4. Save Photos to Google Drive: Tap "Share / Save Item Photos to Folder" on any item card to open the iOS Share Sheet and save directly to Files → Google Drive → Musical Equipment Inventory.
+5. Copy to Facebook Marketplace or Excel: Use the one-tap "Copy FB Listing", "Copy Item Summary (TSV)", or "Copy All Fields" buttons.
+6. Print / Save as PDF: Tap "Share / Export PDF" in the top bar. On iPhone/iPad, pinch outward on the Print Preview to generate a crisp PDF with selectable, copyable text.`;
+
+    const SAMPLE_ITEMS = [
+      {
+        number: 100,
+        title: 'Fender — Twin Reverb (135W Ultralinear)',
+        category: 'Musical Instruments and Equipment',
+        year: 'c. 1978–1981',
+        serial: 'F114124 (Stamp: 2831 / 19)',
+        value: 950,
+        status: 'Ready to List',
+        specs: '120V~, 60Hz, 350W, 3.5A input; 4 Amp Slo-Blo fuse; 135 Watts RMS output into 4Ω minimum load; 2×12" speakers; Normal & Vibrato channels with Bright switches, Spring Reverb, Tremolo, and Master Volume (push/pull boost).',
+        condition: 'Vintage player condition. Original silver/turquoise-style grille cloth intact with minor aging. Tolex shows expected scuffs, corner wear, and top dust. Chassis markings are clear; rear panel shows detached pilot/power switch area noted in photos—recommend tech check before full gigging.',
+        features: 'Iconic CBS-era Fullerton, CA ultralinear Silverface Twin Reverb. Extremely loud, clean headroom favored by pedal-platform, jazz, country, and surf players. Includes dual reverb RCA cables and original style control knobs.',
+        history: 'Built in Fullerton, California during the late CBS ultralinear era (135W RMS transformers introduced in 1977–1978). Chassis stamp F114124 aligns with 1978–1981 production.',
+        fbTitle: 'Vintage 1978-1981 Fender Twin Reverb 135W 2x12 Tube Guitar Amp (Silverface)',
+        fbDesc: 'Classic Fullerton, CA Fender Twin Reverb 135W Ultralinear 2x12 tube combo amp (Serial #F114124). Known for massive clean headroom, lush spring reverb, and built-in vibrato. Shows honest vintage wear from age and includes the rear chassis stamps pictured. Great candidate for a bench check/cap refresh or studio rig. Local pickup only.',
+        sources: 'Reverb & eBay sold listings for late-70s 135W Fender Twin Reverb combos ($800–$1,250 depending on bench service & speaker originality) plus rear chassis placard specs.',
+        comments: '',
+        photos: []
+      },
+      {
+        number: 101,
+        title: 'Gorilla — GB-20 Bass / Keyboard Combo Amp',
+        category: 'Musical Instruments and Equipment',
+        year: '1987 (Apr–Jun)',
+        serial: '008480',
+        value: 45,
+        status: 'Ready to List',
+        specs: '117V AC / 60Hz, 50 Watts input consumption; solid-state practice combo (~20W output); single speaker; controls for Growl, Volume, and EQ; rear 1/4" Headphone jack. Made in Taiwan.',
+        condition: 'Good vintage garage condition. Cabinet tolex shows dust and light edge wear, metal corners have minor oxidation/rusting on speaker basket edge inside open back. All knobs and power rocker switch intact.',
+        features: 'Lightweight, nostalgic 1980s practice amp designed for bass guitar or keyboards. Built-in "Growl" circuit adds punch/overdrive for bedroom practice.',
+        history: 'Gorilla Musical Products (distributed in the US, manufactured in Taiwan) produced budget-friendly starter amps throughout the 1980s and 1990s. Date sticker clearly reads "1987 APR–JUN".',
+        fbTitle: 'Vintage 1987 Gorilla GB-20 Bass / Keyboard Practice Amp',
+        fbDesc: 'Retro 1987 Gorilla GB-20 solid-state bass & keyboard combo amp (Serial #008480, Apr-Jun 1987 date code). Compact and easy to carry with Growl, Volume, and EQ controls plus a headphone jack for quiet practice. Great starter amp or nostalgic 80s studio piece. Local pickup only.',
+        sources: 'Completed used sales on Reverb, Guitar Center Used, and Facebook Marketplace ($35–$65 range for working GB-20 combos) plus rear placard specifications.',
+        comments: '',
+        photos: []
+      }
+    ];
+
+    // =========================================================================
+    // APP STATE
+    // =========================================================================
+    let items = [];
+    let currentTab = 'items';
+    let toastTimer = null;
+    let modalPhotos = []; // Temporary badged photos inside Add/Edit modal
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          items = JSON.parse(saved);
+        } else {
+          items = JSON.parse(JSON.stringify(SAMPLE_ITEMS));
+        }
+      } catch (err) {
+        console.error('Failed to load items:', err);
+        items = JSON.parse(JSON.stringify(SAMPLE_ITEMS));
+      }
+
+      const savedInstr = localStorage.getItem(INSTRUCTIONS_KEY);
+      const instrText = savedInstr !== null ? savedInstr : DEFAULT_INSTRUCTIONS;
+      document.getElementById('instructions-display').textContent = instrText;
+      document.getElementById('instructions-editor').value = instrText;
+
+      const savedNotes = localStorage.getItem(NOTES_KEY) || '';
+      document.getElementById('owner-notes-input').value = savedNotes;
+      document.getElementById('owner-notes-print-text').textContent = savedNotes;
+      document.getElementById('print-date').textContent = new Date().toLocaleDateString();
+
+      // Load Settings
+      const savedKey = localStorage.getItem(API_KEY_STORAGE) || '';
+      document.getElementById('setting-api-key').value = savedKey;
+      updateApiKeyStatus(savedKey);
+
+      const savedFolder = localStorage.getItem(FOLDER_STORAGE) || 'Musical Equipment Inventory';
+      document.getElementById('setting-folder-name').value = savedFolder;
+      document.getElementById('header-folder-name').textContent = savedFolder;
+    }
+
+    function updateApiKeyStatus(key) {
+      const el = document.getElementById('api-key-status');
+      if (key) {
+        el.textContent = '● Gemini API key saved locally on this device.';
+        el.className = 'text-xs font-semibold text-emerald-700';
+      } else {
+        el.textContent = 'No API key saved yet. Add one above to enable "Scan Photos with AI".';
+        el.className = 'text-xs font-medium text-slate-500';
+      }
+    }
+
+    function flashSavedIndicator() {
+      const el = document.getElementById('save-indicator');
+      el.textContent = '● Saved locally';
+      el.classList.add('text-emerald-300');
+      setTimeout(() => el.classList.remove('text-emerald-300'), 1200);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    // Reliable clipboard copy for iOS/Safari & iFrames
+    function copyText(text, label = 'Copied!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      try {
+        document.execCommand('copy');
+        showToast(label);
+      } catch (e) {
+        showToast('Copy failed — please select text manually.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function statusClass(status) {
+      switch (status) {
+        case 'Sold': return 'status-sold';
+        case 'Listed on FB': return 'status-listed';
+        case 'Pending Pickup': return 'status-pending';
+        case 'Keep': return 'status-keep';
+        default: return 'status-ready';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getNextItemNumber() {
+      if (!items.length) return 100;
+      return Math.max(...items.map(i => Number(i.number) || 99)) + 1;
+    }
+
+    // =========================================================================
+    // CANVAS AUTO-BADGE IMPRINTING
+    // =========================================================================
+    function imprintPhotoWithBadge(file, badgeLabel) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            // Resize down gently so localStorage stays happy while keeping crisp JPEGs
+            const maxDim = 1280;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            // Draw crisp Dark Navy (#1B365D) badge with thin white border
+            const fontSize = Math.max(20, Math.round(Math.min(w, h) * 0.055));
+            ctx.font = `800 ${fontSize}px Inter, system-ui, -apple-system, sans-serif`;
+            const textMetrics = ctx.measureText(badgeLabel);
+            const padX = Math.round(fontSize * 0.55);
+            const padY = Math.round(fontSize * 0.3);
+            const boxW = textMetrics.width + padX * 2;
+            const boxH = fontSize + padY * 2;
+            const margin = Math.max(12, Math.round(Math.min(w, h) * 0.025));
+
+            // Shadow
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,0,0,0.35)';
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetY = 2;
+            ctx.fillStyle = '#1B365D';
+            ctx.fillRect(margin, margin, boxW, boxH);
+            ctx.restore();
+
+            // White border
+            ctx.lineWidth = Math.max(2, Math.round(fontSize * 0.09));
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.strokeRect(margin, margin, boxW, boxH);
+
+            // White bold text
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = 'left';
+            ctx.fillText(badgeLabel, margin + padX, margin + boxH / 2 + 1);
+
+            resolve(canvas.toDataURL('image/jpeg', 0.85));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const arr = dataUrl.split(',');
+      const mime = arr[0].match(/:(.*?);/)[1];
+      const bstr = atob(arr[1]);
+      let n = bstr.length;
+      const u8arr = new Uint8Array(n);
+      while (n--) u8arr[n] = bstr.charCodeAt(n);
+      return new Blob([u8arr], { type: mime });
+    }
+
+    async function shareOrDownloadPhoto(dataUrl, filename) {
+      const blob = dataUrlToBlob(dataUrl);
+      const file = new File([blob], filename, { type: 'image/jpeg' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: filename,
+            text: `Imprinted inventory photo ${filename}`
+          });
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+
+      // Fallback direct JPEG download
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast(`Downloaded ${filename}`);
+    }
+
+    async function shareAllItemPhotos(item) {
+      const photos = item.photos || [];
+      if (!photos.length) {
+        showToast('No photos to save for this item.');
+        return;
+      }
+      const files = photos.map(p => {
+        const blob = dataUrlToBlob(p.dataUrl);
+        return new File([blob], `${p.label}.jpg`, { type: 'image/jpeg' });
+      });
+      const folder = localStorage.getItem(FOLDER_STORAGE) || 'Musical Equipment Inventory';
+
+      if (navigator.canShare && navigator.canShare({ files })) {
+        try {
+          await navigator.share({
+            files,
+            title: `Item #${item.number} Photos`,
+            text: `Save to folder: ${folder}`
+          });
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+
+      // Desktop fallback: download sequentially
+      for (const p of photos) {
+        const a = document.createElement('a');
+        a.href = p.dataUrl;
+        a.download = `${p.label}.jpg`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+      showToast(`Downloaded ${photos.length} photo(s) for ${folder}`);
+    }
+
+    function renderItems() {
+      const container = document.getElementById('items-container');
+      document.getElementById('nav-item-count').textContent = items.length;
+
+      if (!items.length) {
+        container.innerHTML = `<div class="bg-white p-8 rounded-xl border border-bordergray text-center text-slate-600">No items yet. Tap <strong>+ Add New Item</strong> to get started.</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(item => {
+        const photos = item.photos || [];
+        const photoGridHtml = [0, 1, 2, 3].map(idx => {
+          const p = photos[idx];
+          if (p) {
+            return `
+              <div class="relative bg-slatebg border border-bordergray rounded-lg overflow-hidden flex flex-col">
+                <img src="${p.dataUrl}" alt="${escapeHtml(p.label)}" class="w-full h-36 sm:h-40 object-cover bg-slate-200" />
+                <div class="no-print p-1.5 flex items-center justify-between gap-1 bg-white border-t border-bordergray">
+                  <button type="button" onclick="window.EIS.sharePhoto(${item.number}, ${idx})" class="flex-1 text-[11px] font-semibold px-2 py-1.5 rounded bg-navy text-white hover:bg-navy-dark transition">
+                    Share / Save ${escapeHtml(p.label)}
+                  </button>
+                  <button type="button" onclick="window.EIS.deletePhoto(${item.number}, ${idx})" class="px-2 py-1.5 rounded bg-red-50 text-red-700 border border-red-200 text-[11px] font-semibold" title="Remove photo">
+                    ✕
+                  </button>
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div class="bg-slatebg border border-dashed border-bordergray rounded-lg h-36 sm:h-40 flex flex-col items-center justify-center text-slate-400 text-xs p-2 text-center">
+              <span class="font-semibold">${item.number}-${idx + 1}</span>
+              <span>Photo slot</span>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <article class="item-card print-page-break bg-white rounded-xl border border-navy/40 shadow-sm overflow-hidden">
+            <!-- Row 1: Dark Navy Header -->
+            <div class="bg-navy text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-sm sm:text-base tracking-tight">
+                ITEM #${item.number} &nbsp;|&nbsp; ${escapeHtml(item.title)}
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs italic text-white/85">${escapeHtml(item.category)}</span>
+                <button type="button" onclick="window.EIS.editItem(${item.number})" class="no-print px-2.5 py-1 rounded bg-white/15 hover:bg-white/25 text-xs font-semibold">Edit</button>
+                <button type="button" onclick="window.EIS.deleteItem(${item.number})" class="no-print px-2.5 py-1 rounded bg-red-500/80 hover:bg-red-500 text-xs font-semibold">Delete</button>
+              </div>
+            </div>
+
+            <!-- Main Stacked Grid -->
+            <div class="p-4 space-y-4">
+              <!-- Top Copy & Status Bar -->
+              <div class="no-print flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-bordergray">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${statusClass(item.status)}">${escapeHtml(item.status)}</span>
+                  <span class="text-xs font-bold text-navy bg-goldtint border border-goldborder px-2.5 py-1 rounded-full">Est. $${Number(item.value || 0).toLocaleString()}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="window.EIS.copyField(${item.number}, 'fbListing')" class="px-2.5 py-1.5 rounded-lg bg-slatebg hover:bg-slate-200 border border-bordergray text-navy text-xs font-semibold transition">Copy FB Listing</button>
+                  <button type="button" onclick="window.EIS.copyField(${item.number}, 'tsv')" class="px-2.5 py-1.5 rounded-lg bg-slatebg hover:bg-slate-200 border border-bordergray text-navy text-xs font-semibold transition">Copy Item TSV</button>
+                  <button type="button" onclick="window.EIS.copyField(${item.number}, 'all')" class="px-2.5 py-1.5 rounded-lg bg-navy text-white hover:bg-navy-dark text-xs font-semibold transition">Copy All Fields</button>
+                </div>
+              </div>
+
+              <!-- Two-Column Layout: Left Specs / Right 2x2 Photo Grid -->
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- Left Details -->
+                <div class="lg:col-span-7 border border-bordergray rounded-lg overflow-hidden text-xs sm:text-sm divide-y divide-bordergray">
+                  <div class="grid grid-cols-12">
+                    <div class="col-span-4 bg-slatebg px-3 py-2 font-semibold text-navy">Category</div>
+                    <div class="col-span-8 px-3 py-2">${escapeHtml(item.category)}</div>
+                  </div>
+                  <div class="grid grid-cols-12">
+                    <div class="col-span-4 bg-slatebg px-3 py-2 font-semibold text-navy">Est. Used Value</div>
+                    <div class="col-span-3 px-3 py-2 font-bold text-navy bg-goldtint">$${Number(item.value || 0).toLocaleString()}</div>
+                    <div class="col-span-2 bg-slatebg px-2 py-2 font-semibold text-navy border-l border-bordergray">Year</div>
+                    <div class="col-span-3 px-2 py-2">${escapeHtml(item.year || 'N/A')}</div>
+                  </div>
+                  <div class="grid grid-cols-12">
+                    <div class="col-span-4 bg-slatebg px-3 py-2 font-semibold text-navy">Serial Number</div>
+                    <div class="col-span-8 px-3 py-2 font-mono text-xs sm:text-sm">${escapeHtml(item.serial || 'N/A')}</div>
+                  </div>
+                  <div class="grid grid-cols-12">
+                    <div class="col-span-4 bg-slatebg px-3 py-2 font-semibold text-navy">Power / Specs</div>
+                    <div class="col-span-8 px-3 py-2">${escapeHtml(item.specs)}</div>
+                  </div>
+                  <div class="grid grid-cols-12">
+                    <div class="col-span-4 bg-slatebg px-3 py-2 font-semibold text-navy">Apparent Condition</div>
+                    <div class="col-span-8 px-3 py-2">${escapeHtml(item.condition)}</div>
+                  </div>
+                  <div class="grid grid-cols-12">
+                    <div class="col-span-4 bg-slatebg px-3 py-2 font-semibold text-navy">Features &amp; Notes</div>
+                    <div class="col-span-8 px-3 py-2">${escapeHtml(item.features)}</div>
+                  </div>
+                </div>
+
+                <!-- Right 2x2 Photo Grid -->
+                <div class="lg:col-span-5 flex flex-col gap-2">
+                  <div class="grid grid-cols-2 gap-2">
+                    ${photoGridHtml}
+                  </div>
+                  <div class="no-print grid grid-cols-2 gap-2">
+                    <label class="cursor-pointer py-2 px-2 rounded-lg bg-slatebg hover:bg-slate-200 border border-dashed border-navy/50 text-navy text-[11px] sm:text-xs font-semibold text-center transition">
+                      + Camera (${item.number}-${photos.length + 1})
+                      <input type="file" accept="image/*" capture="environment" class="hidden" onchange="window.EIS.handlePhotoUpload(event, ${item.number})" />
+                    </label>
+                    <label class="cursor-pointer py-2 px-2 rounded-lg bg-slatebg hover:bg-slate-200 border border-dashed border-navy/50 text-navy text-[11px] sm:text-xs font-semibold text-center transition">
+                      + Upload 1–4
+                      <input type="file" accept="image/*" multiple class="hidden" onchange="window.EIS.handlePhotoUpload(event, ${item.number})" />
+                    </label>
+                  </div>
+                  ${photos.length ? `
+                    <button type="button" onclick="window.EIS.shareItemPhotos(${item.number})" class="no-print w-full py-2 px-3 rounded-lg bg-navy text-white hover:bg-navy-dark text-xs font-semibold transition">
+                      Share / Save Item Photos to Folder
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              <!-- Stacked Bottom Fields -->
+              <div class="border border-bordergray rounded-lg overflow-hidden text-xs sm:text-sm divide-y divide-bordergray">
+                <div class="grid grid-cols-12">
+                  <div class="col-span-12 sm:col-span-3 bg-slatebg px-3 py-2 font-semibold text-navy">History &amp; Interest</div>
+                  <div class="col-span-12 sm:col-span-9 px-3 py-2">${escapeHtml(item.history)}</div>
+                </div>
+                <div class="grid grid-cols-12">
+                  <div class="col-span-12 sm:col-span-3 bg-slatebg px-3 py-2 font-semibold text-navy">FB Marketplace Title</div>
+                  <div class="col-span-12 sm:col-span-9 px-3 py-2 font-semibold">${escapeHtml(item.fbTitle)}</div>
+                </div>
+                <div class="grid grid-cols-12">
+                  <div class="col-span-12 sm:col-span-3 bg-slatebg px-3 py-2 font-semibold text-navy">FB Description</div>
+                  <div class="col-span-12 sm:col-span-9 px-3 py-2 whitespace-pre-wrap">${escapeHtml(item.fbDesc)}</div>
+                </div>
+                <div class="grid grid-cols-12">
+                  <div class="col-span-12 sm:col-span-3 bg-slatebg px-3 py-2 font-semibold text-navy">Estimate Sources</div>
+                  <div class="col-span-12 sm:col-span-9 px-3 py-2 text-slate-700">${escapeHtml(item.sources)}</div>
+                </div>
+                <div class="grid grid-cols-12">
+                  <div class="col-span-12 sm:col-span-3 bg-slatebg px-3 py-2 font-semibold text-navy">Owner Comments</div>
+                  <div class="col-span-12 sm:col-span-9 px-3 py-2 print-comments-box min-h-[44px]">${escapeHtml(item.comments)}</div>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // RENDER: SUMMARY & VALUATION TAB
+    // =========================================================================
+    function renderSummary() {
+      const totalItems = items.length;
+      const soldCount = items.filter(i => i.status === 'Sold').length;
+      const grandTotal = items.reduce((sum, i) => sum + (Number(i.value) || 0), 0);
+
+      document.getElementById('metric-total-items').textContent = totalItems;
+      document.getElementById('metric-sold-count').textContent = soldCount;
+      document.getElementById('metric-grand-total').textContent = `$${grandTotal.toLocaleString()}`;
+
+      const tbody = document.getElementById('summary-table-body');
+      tbody.innerHTML = items.map(item => `
+        <tr class="hover:bg-slatebg/60">
+          <td class="px-3 py-2.5 font-bold text-navy whitespace-nowrap">#${item.number}</td>
+          <td class="px-3 py-2.5 font-medium">${escapeHtml(item.title)}</td>
+          <td class="px-3 py-2.5 text-slate-600">${escapeHtml(item.category)}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap">${escapeHtml(item.year)}</td>
+          <td class="px-3 py-2.5 font-mono text-xs">${escapeHtml(item.serial)}</td>
+          <td class="px-3 py-2.5 text-center">${(item.photos || []).length}</td>
+          <td class="px-3 py-2.5 text-right font-bold text-navy whitespace-nowrap">$${Number(item.value || 0).toLocaleString()}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap">
+            <select onchange="window.EIS.updateStatus(${item.number}, this.value)" class="no-print text-xs font-semibold px-2 py-1 rounded-full border ${statusClass(item.status)}">
+              ${['Ready to List', 'Listed on FB', 'Pending Pickup', 'Sold', 'Keep'].map(st =>
+                `<option value="${st}" ${item.status === st ? 'selected' : ''}>${st}</option>`
+              ).join('')}
+            </select>
+            <span class="print-only px-2 py-0.5 rounded-full text-xs font-semibold border ${statusClass(item.status)}">${escapeHtml(item.status)}</span>
+          </td>
+        </tr>
+      `).join('') + `
+        <tr class="bg-goldtint font-bold text-navy border-t-2 border-goldborder">
+          <td colspan="6" class="px-3 py-3 text-right uppercase tracking-wide">Grand Total</td>
+          <td class="px-3 py-3 text-right text-base">$${grandTotal.toLocaleString()}</td>
+          <td class="px-3 py-3 text-xs">${soldCount} / ${totalItems} Sold</td>
+        </tr>
+      `;
+
+      // Category Subtotals
+      const catMap = {};
+      items.forEach(i => {
+        const c = i.category || 'Uncategorized';
+        if (!catMap[c]) catMap[c] = { count: 0, total: 0 };
+        catMap[c].count += 1;
+        catMap[c].total += Number(i.value) || 0;
+      });
+
+      document.getElementById('category-subtotals').innerHTML = Object.entries(catMap).map(([cat, data]) => `
+        <div class="px-4 py-3 flex items-center justify-between">
+          <div>
+            <span class="font-semibold text-navy">${escapeHtml(cat)}</span>
+            <span class="text-xs text-slate-500 ml-2">(${data.count} item${data.count === 1 ? '' : 's'})</span>
+          </div>
+          <div class="font-bold text-navy">$${data.total.toLocaleString()}</div>
+        </div>
+      `).join('');
+
+      // Visual CSS Bar Chart
+      const maxVal = Math.max(1, ...items.map(i => Number(i.value) || 0));
+      const chartEl = document.getElementById('valuation-bar-chart');
+      if (!items.length) {
+        chartEl.innerHTML = '<div class="text-xs text-slate-500">No items to chart yet.</div>';
+      } else {
+        chartEl.innerHTML = items.map(i => {
+          const val = Number(i.value) || 0;
+          const pct = Math.max(3, Math.round((val / maxVal) * 100));
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-navy truncate pr-2">#${i.number} ${escapeHtml(i.title)}</span>
+                <span class="font-bold text-navy whitespace-nowrap">$${val.toLocaleString()}</span>
+              </div>
+              <div class="w-full h-5 bg-slatebg rounded-md overflow-hidden border border-bordergray">
+                <div class="h-full bg-navy rounded-md transition-all duration-300" style="width: ${pct}%;"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      document.getElementById('setting-next-num').textContent = `#${getNextItemNumber()}`;
+    }
+
+    function buildSummaryDelimited(sep) {
+      const headers = ['Item #', 'Brand & Model', 'Broad Category', 'Year', 'Serial', 'Photos', 'Est. Used Value', 'Sale Status', 'FB Marketplace Title'];
+      const rows = items.map(i => [
+        i.number,
+        i.title,
+        i.category,
+        i.year,
+        i.serial,
+        (i.photos || []).length,
+        Number(i.value || 0),
+        i.status,
+        i.fbTitle
+      ].map(v => sep === ',' ? `"${String(v || '').replace(/"/g, '""')}"` : String(v || '').replace(/\t|\n/g, ' ')));
+      return [headers.join(sep), ...rows.map(r => r.join(sep))].join('\n');
+    }
+
+    // =========================================================================
+    // MODAL & FORM LOGIC
+    // =========================================================================
+    function renderModalPhotos() {
+      const grid = document.getElementById('modal-photo-grid');
+      const num = document.getElementById('form-item-number').value || getNextItemNumber();
+      grid.innerHTML = [0, 1, 2, 3].map(idx => {
+        const p = modalPhotos[idx];
+        if (p) {
+          return `
+            <div class="relative rounded-lg overflow-hidden border border-bordergray bg-white">
+              <img src="${p.dataUrl}" alt="${escapeHtml(p.label)}" class="w-full h-24 object-cover" />
+              <button type="button" onclick="window.EIS.removeModalPhoto(${idx})" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold shadow">✕</button>
+            </div>
+          `;
+        }
+        return `
+          <div class="h-24 rounded-lg border border-dashed border-bordergray bg-white flex flex-col items-center justify-center text-[11px] text-slate-400">
+            <span class="font-semibold">${num}-${idx + 1}</span>
+            <span>Empty</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function handleModalPhotoFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const num = Number(document.getElementById('form-item-number').value || getNextItemNumber());
+      const remaining = 4 - modalPhotos.length;
+      if (remaining <= 0) {
+        showToast('Maximum 4 photos per item.');
+        return;
+      }
+      const toProcess = files.slice(0, remaining);
+      showToast('Imprinting badge...');
+      for (const file of toProcess) {
+        const label = `${num}-${modalPhotos.length + 1}`;
+        try {
+          const dataUrl = await imprintPhotoWithBadge(file, label);
+          modalPhotos.push({ label, dataUrl });
+        } catch (err) {
+          console.error(err);
+          showToast('Could not process photo.');
+        }
+      }
+      renderModalPhotos();
+    }
+
+    async function scanModalPhotosWithAI() {
+      const apiKey = localStorage.getItem(API_KEY_STORAGE) || '';
+      const statusEl = document.getElementById('modal-ai-status');
+      const btnText = document.getElementById('btn-scan-ai-text');
+
+      if (!apiKey) {
+        statusEl.textContent = 'Please add your Gemini API key in the "Settings" tab first.';
+        statusEl.classList.remove('hidden');
+        showToast('Add Gemini API key in Settings first.');
+        return;
+      }
+      if (!modalPhotos.length) {
+        statusEl.textContent = 'Please take or upload 1–4 photos before scanning.';
+        statusEl.classList.remove('hidden');
+        showToast('Upload or snap at least 1 photo first.');
+        return;
+      }
+
+      btnText.textContent = 'Scanning...';
+      statusEl.textContent = 'Analyzing photos with Gemini Vision...';
+      statusEl.classList.remove('hidden');
+
+      const promptText = `Analyze these 1–4 photos of an equipment/inventory item and return ONLY valid JSON with these exact keys:
+{
+  "brand_model": "Brand — Model",
+  "category": "Broad category e.g. Musical Instruments and Equipment",
+  "serial": "Serial / UL # or N/A",
+  "year": "Est. Year or range",
+  "est_value": 0,
+  "power_specs": "Power / Specs from placard or model",
+  "condition": "Apparent Condition",
+  "features": "Features & Notes",
+  "history": "History & Interest",
+  "fb_title": "FB Marketplace Listing Title",
+  "fb_desc": "Ready-to-paste description ending in Local pickup only.",
+  "sources": "Estimate Sources citing typical sold listings and placard specs"
+}`;
+
+      const parts = [{ text: promptText }];
+      modalPhotos.forEach(p => {
+        const match = (p.dataUrl || '').match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+        if (match) {
+          parts.push({ inline_data: { mime_type: match[1], data: match[2] } });
+        }
+      });
+
+      if (parts.length === 1) {
+        alert('Could not read image data from your photos. Try re-uploading them.');
+        return;
+      }
+
+      try {
+        const selectedModel = localStorage.getItem('eis_ai_model') || 'gemini-3.5-flash-lite';
+const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          const detail = data?.error?.message || `HTTP ${res.status}`;
+          throw new Error(`API error (${res.status}): ${detail}`);
+        }
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const cleanText = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        const parsed = JSON.parse(cleanText);
+
+        if (parsed.brand_model) document.getElementById('form-title').value = parsed.brand_model;
+        if (parsed.category) document.getElementById('form-category').value = parsed.category;
+        if (parsed.serial) document.getElementById('form-serial').value = parsed.serial;
+        if (parsed.year) document.getElementById('form-year').value = parsed.year;
+        if (parsed.est_value !== undefined) document.getElementById('form-value').value = Number(parsed.est_value) || 0;
+        if (parsed.power_specs) document.getElementById('form-specs').value = parsed.power_specs;
+        if (parsed.condition) document.getElementById('form-condition').value = parsed.condition;
+        if (parsed.features) document.getElementById('form-features').value = parsed.features;
+        if (parsed.history) document.getElementById('form-history').value = parsed.history;
+        if (parsed.fb_title) document.getElementById('form-fb-title').value = parsed.fb_title;
+        if (parsed.fb_desc) document.getElementById('form-fb-desc').value = parsed.fb_desc;
+        if (parsed.sources) document.getElementById('form-sources').value = parsed.sources;
+
+        statusEl.textContent = '✓ AI scan complete! Review fields below and tap Save Item.';
+        showToast('AI scan filled item details!');
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = `Scan failed: ${err.message}. Check your API key in Settings.`;
+        showToast('AI scan failed.');
+      } finally {
+        btnText.textContent = 'Scan Photos with AI';
+      }
+    }
+
+    function openModal(item = null) {
+      const isEdit = !!item;
+      document.getElementById('modal-title').textContent = isEdit ? `Edit Item #${item.number}` : `Add New Item #${getNextItemNumber()}`;
+      document.getElementById('form-item-number').value = isEdit ? item.number : '';
+      document.getElementById('form-title').value = item?.title || '';
+      document.getElementById('form-category').value = item?.category || 'Musical Instruments and Equipment';
+      document.getElementById('form-year').value = item?.year || '';
+      document.getElementById('form-serial').value = item?.serial || '';
+      document.getElementById('form-value').value = item?.value ?? '';
+      document.getElementById('form-status').value = item?.status || 'Ready to List';
+      document.getElementById('form-specs').value = item?.specs || '';
+      document.getElementById('form-condition').value = item?.condition || '';
+      document.getElementById('form-features').value = item?.features || '';
+      document.getElementById('form-history').value = item?.history || '';
+      document.getElementById('form-fb-title').value = item?.fbTitle || '';
+      document.getElementById('form-fb-desc').value = item?.fbDesc || '';
+      document.getElementById('form-sources').value = item?.sources || '';
+      document.getElementById('form-comments').value = item?.comments || '';
+      modalPhotos = item?.photos ? JSON.parse(JSON.stringify(item.photos)) : [];
+      document.getElementById('modal-ai-status').classList.add('hidden');
+      renderModalPhotos();
+
+      document.getElementById('item-modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('item-modal').classList.add('hidden');
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('border-white', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-white/75', !active);
+        btn.classList.toggle('font-medium', !active);
+      });
+
+      if (tabName === 'summary') renderSummary();
+    }
+
+    function triggerPrint(mode) {
+      document.body.classList.remove('print-mode-items', 'print-mode-summary', 'print-mode-instructions');
+      document.body.classList.add(`print-mode-${mode}`);
+      document.getElementById('owner-notes-print-text').textContent = document.getElementById('owner-notes-input').value;
+      document.getElementById('print-date').textContent = new Date().toLocaleDateString();
+      window.print();
+    }
+
+    // =========================================================================
+    // GLOBAL HANDLERS EXPOSED FOR INLINE CARD BUTTONS
+    // =========================================================================
+    window.EIS = {
+      editItem(num) {
+        const item = items.find(i => i.number === num);
+        if (item) openModal(item);
+      },
+      deleteItem(num) {
+        items = items.filter(i => i.number !== num);
+        saveItems();
+        renderItems();
+        renderSummary();
+        showToast(`Deleted Item #${num}`);
+      },
+      updateStatus(num, newStatus) {
+        const item = items.find(i => i.number === num);
+        if (item) {
+          item.status = newStatus;
+          saveItems();
+          renderSummary();
+          renderItems();
+          showToast(`Item #${num} marked "${newStatus}"`);
+        }
+      },
+      copyField(num, field) {
+        const item = items.find(i => i.number === num);
+        if (!item) return;
+        if (field === 'fbListing') copyText(`${item.fbTitle || ''}\n\n${item.fbDesc || ''}`.trim(), 'FB Listing copied!');
+        else if (field === 'tsv') copyText([item.number, item.title, item.category, item.year, item.serial, (item.photos || []).length, item.value, item.status, item.fbTitle].join('\t'), 'Item TSV copied for Excel!');
+        else if (field === 'fbTitle') copyText(item.fbTitle || '', 'FB Title copied!');
+        else if (field === 'fbDesc') copyText(item.fbDesc || '', 'FB Description copied!');
+        else if (field === 'specs') copyText(`Serial: ${item.serial || 'N/A'}\nYear: ${item.year || 'N/A'}\nSpecs: ${item.specs || ''}`, 'Specs & Serial copied!');
+        else copyText(formatFullItemText(item), `Item #${num} copied!`);
+      },
+      removeModalPhoto(idx) {
+        modalPhotos.splice(idx, 1);
+        renderModalPhotos();
+      },
+      async shareItemPhotos(num) {
+        const item = items.find(i => i.number === num);
+        if (item) await shareAllItemPhotos(item);
+      },
+      async handlePhotoUpload(event, num) {
+        const files = Array.from(event.target.files || []);
+        if (!files.length) return;
+        const item = items.find(i => i.number === num);
+        if (!item) return;
+        if (!item.photos) item.photos = [];
+        const remaining = 4 - item.photos.length;
+        if (remaining <= 0) {
+          showToast('Maximum 4 photos per item.');
+          return;
+        }
+
+        showToast('Imprinting badge...');
+        for (const file of files.slice(0, remaining)) {
+          const nextIdx = item.photos.length + 1;
+          const label = `${num}-${nextIdx}`;
+          try {
+            const dataUrl = await imprintPhotoWithBadge(file, label);
+            item.photos.push({ label, dataUrl });
+          } catch (err) {
+            console.error(err);
+            showToast('Could not process photo.');
+          }
+        }
+        event.target.value = '';
+        saveItems();
+        renderItems();
+        renderSummary();
+        showToast(`Badged & added ${Math.min(files.length, remaining)} photo(s)!`);
+      },
+      async handlePhotoUpload(event, num) {
+        const files = Array.from(event.target.files || []);
+        if (!files.length) return;
+        const item = items.find(i => i.number === num);
+        if (!item) return;
+        if (!item.photos) item.photos = [];
+
+        showToast('Imprinting badge...');
+        for (const file of files) {
+          const nextIdx = item.photos.length + 1;
+          const label = `${num}-${nextIdx}`;
+          try {
+            const dataUrl = await imprintPhotoWithBadge(file, label);
+            item.photos.push({ label, dataUrl });
+          } catch (err) {
+            console.error(err);
+            showToast('Could not process photo.');
+          }
+        }
+        event.target.value = '';
+        saveItems();
+        renderItems();
+        renderSummary();
+        showToast(`Badged & added ${files.length} photo(s)!`);
+      },
+      sharePhoto(num, idx) {
+        const item = items.find(i => i.number === num);
+        const p = item?.photos?.[idx];
+        if (!p) return;
+        shareOrDownloadPhoto(p.dataUrl, `${p.label}.jpg`);
+      },
+      deletePhoto(num, idx) {
+        const item = items.find(i => i.number === num);
+        if (!item?.photos) return;
+        item.photos.splice(idx, 1);
+        saveItems();
+        renderItems();
+        renderSummary();
+      }
+    };
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('btn-add-item').addEventListener('click', () => openModal(null));
+    document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+    document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+    document.getElementById('modal-camera-input').addEventListener('change', e => {
+      handleModalPhotoFiles(e.target.files);
+      e.target.value = '';
+    });
+    document.getElementById('modal-upload-input').addEventListener('change', e => {
+      handleModalPhotoFiles(e.target.files);
+      e.target.value = '';
+    });
+    document.getElementById('btn-scan-ai').addEventListener('click', scanModalPhotosWithAI);
+
+    document.getElementById('item-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const existingNum = document.getElementById('form-item-number').value;
+      const payload = {
+        number: existingNum ? Number(existingNum) : getNextItemNumber(),
+        title: document.getElementById('form-title').value.trim(),
+        category: document.getElementById('form-category').value.trim() || 'Musical Instruments and Equipment',
+        year: document.getElementById('form-year').value.trim(),
+        serial: document.getElementById('form-serial').value.trim() || 'N/A',
+        value: Number(document.getElementById('form-value').value) || 0,
+        status: document.getElementById('form-status').value,
+        specs: document.getElementById('form-specs').value.trim(),
+        condition: document.getElementById('form-condition').value.trim(),
+        features: document.getElementById('form-features').value.trim(),
+        history: document.getElementById('form-history').value.trim(),
+        fbTitle: document.getElementById('form-fb-title').value.trim(),
+        fbDesc: document.getElementById('form-fb-desc').value.trim(),
+        sources: document.getElementById('form-sources').value.trim(),
+        comments: document.getElementById('form-comments').value.trim()
+      };
+
+      if (existingNum) {
+        const idx = items.findIndex(i => i.number === Number(existingNum));
+        if (idx >= 0) {
+          payload.photos = modalPhotos;
+          items[idx] = payload;
+        }
+        showToast(`Updated Item #${payload.number}`);
+      } else {
+        payload.photos = modalPhotos;
+        items.push(payload);
+        showToast(`Added Item #${payload.number}`);
+      }
+
+      if (typeof saveState === 'function') {
+        saveState();
+      } else {
+        try {
+          localStorage.setItem('eis_items_v1', JSON.stringify(items));
+        } catch (err) {
+          console.warn('Storage limit reached:', err);
+          alert('Saved for this session, but browser storage is full because of photo sizes. Export/download your items or delete old full-size photos.');
+        }
+      }
+      renderItems();
+      renderSummary();
+      closeModal();
+    });
+
+    // Summary Export Buttons
+    document.getElementById('btn-copy-tsv').addEventListener('click', () => {
+      copyText(buildSummaryDelimited('\t'), 'TSV copied! Paste straight into Excel or Sheets.');
+    });
+
+    document.getElementById('btn-download-csv').addEventListener('click', async () => {
+      const csv = buildSummaryDelimited(',');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const file = new File([blob], 'Equipment_Inventory_Summary.csv', { type: 'text/csv' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'Equipment Inventory Summary CSV' });
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Equipment_Inventory_Summary.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV downloaded!');
+    });
+
+    document.getElementById('btn-print-summary').addEventListener('click', () => triggerPrint('summary'));
+    document.getElementById('btn-print-instructions').addEventListener('click', () => triggerPrint('instructions'));
+
+    // PDF Help Modal
+    document.getElementById('btn-export-pdf').addEventListener('click', () => {
+      document.getElementById('pdf-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-close-pdf-modal').addEventListener('click', () => {
+      document.getElementById('pdf-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-confirm-print').addEventListener('click', () => {
+      document.getElementById('pdf-modal').classList.add('hidden');
+      triggerPrint(currentTab);
+    });
+
+    // Instructions & Notes persistence
+    document.getElementById('btn-toggle-edit-instructions').addEventListener('click', () => {
+      const editor = document.getElementById('instructions-editor');
+      const display = document.getElementById('instructions-display');
+      const btn = document.getElementById('btn-toggle-edit-instructions');
+      const isEditing = !editor.classList.contains('hidden');
+      if (isEditing) {
+        const val = editor.value;
+        localStorage.setItem(INSTRUCTIONS_KEY, val);
+        display.textContent = val;
+        editor.classList.add('hidden');
+        display.classList.remove('hidden');
+        btn.textContent = 'Edit Instructions';
+        flashSavedIndicator();
+        showToast('Instructions saved!');
+      } else {
+        editor.classList.remove('hidden');
+        display.classList.add('hidden');
+        btn.textContent = 'Save Instructions';
+        editor.focus();
+      }
+    });
+
+    document.getElementById('owner-notes-input').addEventListener('input', e => {
+      const val = e.target.value;
+      localStorage.setItem(NOTES_KEY, val);
+      document.getElementById('owner-notes-print-text').textContent = val;
+      flashSavedIndicator();
+    });
+
+    // Backup & Reset Demo
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ items, notes: localStorage.getItem(NOTES_KEY) || '' }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Equipment_Inventory_Backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON downloaded!');
+    });
+
+    document.getElementById('btn-reset-demo').addEventListener('click', () => {
+      items = JSON.parse(JSON.stringify(SAMPLE_ITEMS));
+      localStorage.setItem(INSTRUCTIONS_KEY, DEFAULT_INSTRUCTIONS);
+      document.getElementById('instructions-display').textContent = DEFAULT_INSTRUCTIONS;
+      document.getElementById('instructions-editor').value = DEFAULT_INSTRUCTIONS;
+      saveItems();
+      renderItems();
+      renderSummary();
+      showToast('Reset to sample items #100 & #101');
+    });
+
+    // Settings Tab Listeners
+    document.getElementById('btn-save-api-key').addEventListener('click', () => {
+      const val = document.getElementById('setting-api-key').value.trim();
+      localStorage.setItem(API_KEY_STORAGE, val);
+      updateApiKeyStatus(val);
+      showToast(val ? 'Gemini API key saved!' : 'Gemini API key cleared.');
+    });
+
+    document.getElementById('btn-save-folder-name').addEventListener('click', () => {
+      const val = document.getElementById('setting-folder-name').value.trim() || 'Musical Equipment Inventory';
+      localStorage.setItem(FOLDER_STORAGE, val);
+      document.getElementById('header-folder-name').textContent = val;
+      showToast(`Target folder set to "${val}"`);
+    });
+
+    document.getElementById('btn-start-fresh-100').addEventListener('click', () => {
+      items = [];
+      saveItems();
+      renderItems();
+      renderSummary();
+      showToast('Cleared all items. Next item will start at #100!');
+    });
+
+    document.getElementById('btn-settings-reset-demo').addEventListener('click', () => {
+      items = JSON.parse(JSON.stringify(SAMPLE_ITEMS));
+      saveItems();
+      renderItems();
+      renderSummary();
+      showToast('Restored demo items #100 & #101');
+    });
+
+    // Initialize on load
+    loadState();
+    renderItems();
+    renderSummary();
+  const savedModelEl = document.getElementById('ai-model-select');
+    if (savedModelEl) {
+      savedModelEl.value = localStorage.getItem('eis_ai_model') || 'gemini-3.5-flash-lite';
+    }
+  </script>
+</body>
+</html>
