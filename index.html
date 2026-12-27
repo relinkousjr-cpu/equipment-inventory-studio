@@ -124,6 +124,13 @@
       .print-comments-box {
         min-height: 70px !important;
       }
+
+      .item-card img {
+        object-fit: contain !important;
+        max-height: 220px !important;
+        height: auto !important;
+        background: #F8FAFC !important;
+      }
     }
 
     .print-only {
@@ -150,8 +157,8 @@
           EIS
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold leading-tight tracking-tight">Equipment Inventory Studio</h1>
-          <div class="flex items-center gap-2 text-xs text-white/80">
+          <h1 class="text-lg sm:text-xl font-bold leading-tight tracking-tight">Equipment Inventory Studio</h1>
+          <div class="flex items-center gap-2 text-sm text-white/85">
             <span id="save-indicator">● Saved locally</span>
             <span class="hidden sm:inline text-white/40">|</span>
             <span class="hidden sm:inline">Target Folder: <strong id="header-folder-name" class="text-white">Musical Equipment Inventory</strong></span>
@@ -160,7 +167,7 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <button id="btn-export-pdf" type="button" class="px-3 py-2 rounded-lg bg-white text-navy font-semibold text-xs sm:text-sm hover:bg-slatebg active:scale-95 transition flex items-center gap-1.5 shadow-sm">
+        <button id="btn-export-pdf" type="button" class="px-3.5 py-2.5 rounded-lg bg-white text-navy font-semibold text-sm sm:text-base hover:bg-slatebg active:scale-95 transition flex items-center gap-1.5 shadow-sm">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
           <span>Share / Export PDF</span>
         </button>
@@ -170,16 +177,16 @@
     <!-- Navigation Tabs -->
     <nav class="bg-navy-dark/60 border-t border-white/10">
       <div class="max-w-6xl mx-auto px-2 sm:px-4 flex gap-1">
-        <button data-tab="items" class="nav-tab flex-1 sm:flex-none px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-white text-white transition">
+        <button data-tab="items" class="nav-tab flex-1 sm:flex-none px-2.5 sm:px-4 py-3 text-sm sm:text-base font-semibold border-b-2 border-white text-white transition">
           Items (<span id="nav-item-count">2</span>)
         </button>
-        <button data-tab="summary" class="nav-tab flex-1 sm:flex-none px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-white/75 hover:text-white transition">
+        <button data-tab="summary" class="nav-tab flex-1 sm:flex-none px-2.5 sm:px-4 py-3 text-sm sm:text-base font-medium border-b-2 border-transparent text-white/75 hover:text-white transition">
           Summary &amp; Valuation
         </button>
-        <button data-tab="instructions" class="nav-tab flex-1 sm:flex-none px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-white/75 hover:text-white transition">
+        <button data-tab="instructions" class="nav-tab flex-1 sm:flex-none px-2.5 sm:px-4 py-3 text-sm sm:text-base font-medium border-b-2 border-transparent text-white/75 hover:text-white transition">
           Instructions &amp; Notes
         </button>
-        <button data-tab="settings" class="nav-tab flex-1 sm:flex-none px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-white/75 hover:text-white transition">
+        <button data-tab="settings" class="nav-tab flex-1 sm:flex-none px-2.5 sm:px-4 py-3 text-sm sm:text-base font-medium border-b-2 border-transparent text-white/75 hover:text-white transition">
           Settings
         </button>
       </div>
@@ -371,24 +378,11 @@
           <!-- Gemini AI Model -->
           <div class="space-y-2">
             <label for="ai-model-select" class="block text-sm font-bold text-navy">Gemini AI Model</label>
-            <p class="text-xs text-slate-600">Choose <strong>gemini-3.5-flash-lite</strong> for faster scans and higher free-tier reliability, or <strong>gemini-3.8-flash</strong> for deeper detail.</p>
+            <p class="text-xs text-slate-600">Choose <strong>gemini-3.5-flash-lite</strong> for faster scans, <strong>gemini-3.6-flash</strong> (replaces 3.5 Flash), or <strong>gemini-3.8-flash</strong> for deeper detail.</p>
             <div class="flex flex-col sm:flex-row gap-2">
               <select id="ai-model-select" onchange="localStorage.setItem('eis_ai_model', this.value)" class="flex-1 px-3 py-2.5 rounded-lg border border-bordergray bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy">
                 <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Recommended — Fast)</option>
-                <option value="gemini-3.8-flash">gemini-3.8-flash (Deeper Detail)</option>
-              </select>
-            </div>
-          </div>
-
-          <hr class="border-bordergray" />
-
-          <!-- Gemini AI Model -->
-          <div class="space-y-2">
-            <label for="ai-model-select" class="block text-sm font-bold text-navy">Gemini AI Model</label>
-            <p class="text-xs text-slate-600">Choose <strong>gemini-3.5-flash-lite</strong> for faster scans, or <strong>gemini-3.8-flash</strong> for deeper detail.</p>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <select id="ai-model-select" onchange="localStorage.setItem('eis_ai_model', this.value)" class="flex-1 px-3 py-2.5 rounded-lg border border-bordergray bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy">
-                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Recommended — Fast)</option>
+                <option value="gemini-3.6-flash">gemini-3.6-flash (Replaces 3.5 Flash)</option>
                 <option value="gemini-3.8-flash">gemini-3.8-flash (Deeper Detail)</option>
               </select>
             </div>
@@ -429,11 +423,16 @@
   <!-- ==================== ADD / EDIT ITEM MODAL ==================== -->
   <div id="item-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92dvh] flex flex-col overflow-hidden">
-      <div class="bg-navy text-white px-5 py-3.5 flex items-center justify-between">
-        <h3 id="modal-title" class="text-base font-bold">Add New Item</h3>
-        <button id="btn-close-modal" type="button" class="p-1.5 rounded-lg hover:bg-white/15 transition" aria-label="Close">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
+      <div class="bg-navy text-white px-5 py-3.5 flex items-center justify-between gap-2">
+        <h3 id="modal-title" class="text-base font-bold truncate">Add New Item</h3>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-save-top" type="submit" form="item-form" class="px-3.5 py-1.5 rounded-lg bg-slate-400 text-white text-xs sm:text-sm font-bold hover:bg-slate-500 active:scale-95 transition shadow-sm">
+            Save Item
+          </button>
+          <button id="btn-close-modal" type="button" class="p-1.5 rounded-lg hover:bg-white/15 transition" aria-label="Close">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
       </div>
 
       <form id="item-form" class="p-4 sm:p-5 overflow-y-auto space-y-4">
@@ -463,6 +462,13 @@
               Upload 1–4 Photos
               <input id="modal-upload-input" type="file" accept="image/*" multiple class="hidden" />
             </label>
+          </div>
+
+          <!-- Modal Thumbnail Strip -->
+          <!-- Pre-Scan Notes for AI -->
+          <div>
+            <label for="form-ai-notes" class="block text-[11px] font-semibold text-navy mb-1">Optional Notes for AI (attributes affecting value — e.g., missing knobs, repaired, original case included)</label>
+            <textarea id="form-ai-notes" rows="2" placeholder="Add any details the photos don't show so Gemini factors them into the valuation &amp; condition..." class="w-full px-3 py-2 rounded-lg border border-bordergray bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-navy"></textarea>
           </div>
 
           <!-- Modal Thumbnail Strip -->
@@ -547,7 +553,8 @@
 
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-bordergray">
           <button id="btn-cancel-modal" type="button" class="px-4 py-2.5 rounded-lg bg-slatebg text-slate-700 font-semibold text-sm">Cancel</button>
-          <button type="submit" class="px-5 py-2.5 rounded-lg bg-navy text-white font-semibold text-sm hover:bg-navy-dark shadow-sm">Save Item</button>
+          <button id="btn-save-bottom" type="submit" class="px-5 py-2.5 rounded-lg bg-slate-400 text-white font-semibold text-sm hover:bg-slate-500 shadow-sm transition">Save Item</button>
+        </div>
         </div>
       </form>
     </div>
@@ -640,6 +647,7 @@
     let currentTab = 'items';
     let toastTimer = null;
     let modalPhotos = []; // Temporary badged photos inside Add/Edit modal
+    let modalDirty = false;
 
     function loadState() {
       try {
@@ -682,6 +690,16 @@
       } else {
         el.textContent = 'No API key saved yet. Add one above to enable "Scan Photos with AI".';
         el.className = 'text-xs font-medium text-slate-500';
+      }
+    }
+
+    function saveItems() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        flashSavedIndicator();
+      } catch (err) {
+        console.warn('Storage limit reached:', err);
+        alert('Saved for this session, but browser storage is full because of photo sizes. Back up JSON or remove older photos.');
       }
     }
 
@@ -897,7 +915,7 @@
           if (p) {
             return `
               <div class="relative bg-slatebg border border-bordergray rounded-lg overflow-hidden flex flex-col">
-                <img src="${p.dataUrl}" alt="${escapeHtml(p.label)}" class="w-full h-36 sm:h-40 object-cover bg-slate-200" />
+                <img src="${p.dataUrl}" alt="${escapeHtml(p.label)}" class="w-full h-44 sm:h-48 object-contain bg-slate-100" />
                 <div class="no-print p-1.5 flex items-center justify-between gap-1 bg-white border-t border-bordergray">
                   <button type="button" onclick="window.EIS.sharePhoto(${item.number}, ${idx})" class="flex-1 text-[11px] font-semibold px-2 py-1.5 rounded bg-navy text-white hover:bg-navy-dark transition">
                     Share / Save ${escapeHtml(p.label)}
@@ -1140,7 +1158,7 @@
         if (p) {
           return `
             <div class="relative rounded-lg overflow-hidden border border-bordergray bg-white">
-              <img src="${p.dataUrl}" alt="${escapeHtml(p.label)}" class="w-full h-24 object-cover" />
+              <img src="${p.dataUrl}" alt="${escapeHtml(p.label)}" class="w-full h-24 object-contain bg-slate-100" />
               <button type="button" onclick="window.EIS.removeModalPhoto(${idx})" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold shadow">✕</button>
             </div>
           `;
@@ -1177,7 +1195,17 @@
       }
       renderModalPhotos();
     }
-
+function setSaveButtonsReady(ready) {
+      const topBtn = document.getElementById('btn-save-top');
+      const botBtn = document.getElementById('btn-save-bottom');
+      [topBtn, botBtn].forEach(btn => {
+        if (!btn) return;
+        btn.classList.toggle('bg-emerald-600', ready);
+        btn.classList.toggle('hover:bg-emerald-500', ready);
+        btn.classList.toggle('bg-slate-400', !ready);
+        btn.classList.toggle('hover:bg-slate-500', !ready);
+      });
+    }
     async function scanModalPhotosWithAI() {
       const apiKey = localStorage.getItem(API_KEY_STORAGE) || '';
       const statusEl = document.getElementById('modal-ai-status');
@@ -1196,11 +1224,18 @@
         return;
       }
 
-      btnText.textContent = 'Scanning...';
-      statusEl.textContent = 'Analyzing photos with Gemini Vision...';
+      const startModel = localStorage.getItem('eis_ai_model') || 'gemini-3.5-flash-lite';
+      setSaveButtonsReady(false);
+      btnText.innerHTML = `<span class="inline-block w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin mr-1.5 align-middle"></span>Analyzing...`;
+      statusEl.innerHTML = `<span class="inline-flex items-center gap-2"><span class="inline-block w-3.5 h-3.5 border-2 border-navy/30 border-t-navy rounded-full animate-spin"></span><span>Analyzing photos with <strong>${escapeHtml(startModel)}</strong>...</span></span>`;
       statusEl.classList.remove('hidden');
 
-      const promptText = `Analyze these 1–4 photos of an equipment/inventory item and return ONLY valid JSON with these exact keys:
+      const ownerNotes = (document.getElementById('form-ai-notes')?.value || '').trim();
+      const notesSection = ownerNotes
+        ? `\n\nIMPORTANT OWNER NOTES (factor these attributes directly into condition, valuation, features, and FB description):\n"${ownerNotes}"\n`
+        : '';
+
+      const promptText = `Analyze these 1–4 photos of an equipment/inventory item${notesSection} and return ONLY valid JSON with these exact keys:
 {
   "brand_model": "Brand — Model",
   "category": "Broad category e.g. Musical Instruments and Equipment",
@@ -1231,19 +1266,57 @@
 
       try {
         const selectedModel = localStorage.getItem('eis_ai_model') || 'gemini-3.5-flash-lite';
-const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { responseMimeType: 'application/json' }
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          const detail = data?.error?.message || `HTTP ${res.status}`;
-          throw new Error(`API error (${res.status}): ${detail}`);
+        const modelsToTry = selectedModel === 'gemini-3.8-flash'
+          ? ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite']
+          : selectedModel === 'gemini-3.6-flash'
+            ? ['gemini-3.6-flash', 'gemini-3.5-flash-lite']
+            : [selectedModel];
+
+        let res, data, lastError;
+        let usedModel = selectedModel;
+
+        for (let mIdx = 0; mIdx < modelsToTry.length; mIdx++) {
+          const activeModel = modelsToTry[mIdx];
+          usedModel = activeModel;
+
+          if (mIdx > 0) {
+            statusEl.innerHTML = `<span class="inline-flex items-center gap-2"><span class="inline-block w-3.5 h-3.5 border-2 border-navy/30 border-t-navy rounded-full animate-spin"></span><span>Previous model busy/timed out — trying <strong>${escapeHtml(activeModel)}</strong>...</span></span>`;
+          } else {
+            statusEl.innerHTML = `<span class="inline-flex items-center gap-2"><span class="inline-block w-3.5 h-3.5 border-2 border-navy/30 border-t-navy rounded-full animate-spin"></span><span>Analyzing photos with <strong>${escapeHtml(activeModel)}</strong>...</span></span>`;
+          }
+
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
+          const timeoutMs = activeModel === 'gemini-3.8-flash' ? 20000 : (activeModel === 'gemini-3.6-flash' ? 40000 : 60000);
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+          try {
+            res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: controller.signal,
+              body: JSON.stringify({
+                contents: [{ parts }],
+                generationConfig: { responseMimeType: 'application/json' }
+              })
+            });
+            clearTimeout(timer);
+            data = await res.json();
+            if (res.ok || (res.status !== 503 && res.status !== 429)) break;
+          } catch (err) {
+            clearTimeout(timer);
+            lastError = err;
+            if (mIdx === modelsToTry.length - 1) throw err;
+          }
+        }
+
+        if (!res || !res.ok) {
+          const detail = data?.error?.message || lastError?.message || `HTTP ${res?.status}`;
+          throw new Error(
+            res?.status === 503 || lastError?.name === 'AbortError'
+              ? 'Google AI servers are temporarily busy (503 / timeout). Your photos are still safe—wait a moment and tap Scan again.'
+              : `API error (${res?.status}): ${detail}`
+          );
         }
         const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
         const cleanText = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
@@ -1262,11 +1335,12 @@ const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedM
         if (parsed.fb_desc) document.getElementById('form-fb-desc').value = parsed.fb_desc;
         if (parsed.sources) document.getElementById('form-sources').value = parsed.sources;
 
-        statusEl.textContent = '✓ AI scan complete! Review fields below and tap Save Item.';
-        showToast('AI scan filled item details!');
+        setSaveButtonsReady(true);
+        statusEl.innerHTML = `✓ AI scan complete using <strong>${escapeHtml(usedModel)}</strong>! Review fields below and tap Save Item.`;
+        showToast(`AI scan complete (${usedModel})!`);
       } catch (err) {
         console.error(err);
-        statusEl.textContent = `Scan failed: ${err.message}. Check your API key in Settings.`;
+        statusEl.textContent = `Scan failed: ${err.message}`;
         showToast('AI scan failed.');
       } finally {
         btnText.textContent = 'Scan Photos with AI';
@@ -1291,14 +1365,21 @@ const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedM
       document.getElementById('form-fb-desc').value = item?.fbDesc || '';
       document.getElementById('form-sources').value = item?.sources || '';
       document.getElementById('form-comments').value = item?.comments || '';
+      document.getElementById('form-ai-notes').value = '';
       modalPhotos = item?.photos ? JSON.parse(JSON.stringify(item.photos)) : [];
       document.getElementById('modal-ai-status').classList.add('hidden');
+      // Keep Save buttons muted until a photo is analyzed (or keep green when editing an existing item)
+      setSaveButtonsReady(isEdit);
       renderModalPhotos();
 
       document.getElementById('item-modal').classList.remove('hidden');
     }
 
-    function closeModal() {
+    function closeModal(force = false) {
+      if (!force && modalDirty) {
+        if (!confirm('You have unsaved changes. Close without saving?')) return;
+      }
+      modalDirty = false;
       document.getElementById('item-modal').classList.add('hidden');
     }
 
@@ -1337,6 +1418,10 @@ const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedM
         if (item) openModal(item);
       },
       deleteItem(num) {
+        const item = items.find(i => i.number === num);
+        const label = item ? `Item #${num} (${item.title})` : `Item #${num}`;
+        if (!confirm(`Delete ${label}?\n\nThis will remove the item and its photos from this device.`)) return;
+        if (!confirm(`REALLY?! Permanently delete ${label}?`)) return;
         items = items.filter(i => i.number !== num);
         saveItems();
         renderItems();
@@ -1401,31 +1486,6 @@ const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedM
         renderSummary();
         showToast(`Badged & added ${Math.min(files.length, remaining)} photo(s)!`);
       },
-      async handlePhotoUpload(event, num) {
-        const files = Array.from(event.target.files || []);
-        if (!files.length) return;
-        const item = items.find(i => i.number === num);
-        if (!item) return;
-        if (!item.photos) item.photos = [];
-
-        showToast('Imprinting badge...');
-        for (const file of files) {
-          const nextIdx = item.photos.length + 1;
-          const label = `${num}-${nextIdx}`;
-          try {
-            const dataUrl = await imprintPhotoWithBadge(file, label);
-            item.photos.push({ label, dataUrl });
-          } catch (err) {
-            console.error(err);
-            showToast('Could not process photo.');
-          }
-        }
-        event.target.value = '';
-        saveItems();
-        renderItems();
-        renderSummary();
-        showToast(`Badged & added ${files.length} photo(s)!`);
-      },
       sharePhoto(num, idx) {
         const item = items.find(i => i.number === num);
         const p = item?.photos?.[idx];
@@ -1450,8 +1510,10 @@ const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedM
     });
 
     document.getElementById('btn-add-item').addEventListener('click', () => openModal(null));
-    document.getElementById('btn-close-modal').addEventListener('click', closeModal);
-    document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+    document.getElementById('btn-close-modal').addEventListener('click', () => closeModal(false));
+    document.getElementById('btn-cancel-modal').addEventListener('click', () => closeModal(false));
+    document.getElementById('item-form').addEventListener('input', () => { modalDirty = true; });
+    document.getElementById('item-form').addEventListener('change', () => { modalDirty = true; });
     document.getElementById('modal-camera-input').addEventListener('change', e => {
       handleModalPhotoFiles(e.target.files);
       e.target.value = '';
@@ -1508,7 +1570,7 @@ const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedM
       }
       renderItems();
       renderSummary();
-      closeModal();
+      closeModal(true);
     });
 
     // Summary Export Buttons
@@ -1595,6 +1657,8 @@ const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedM
     });
 
     document.getElementById('btn-reset-demo').addEventListener('click', () => {
+      if (!confirm('Reset to sample demo items (#100 & #101)?\n\nThis will overwrite all current items and photos on this device.')) return;
+      if (!confirm('REALLY?! Permanently replace your current inventory with the demo items?')) return;
       items = JSON.parse(JSON.stringify(SAMPLE_ITEMS));
       localStorage.setItem(INSTRUCTIONS_KEY, DEFAULT_INSTRUCTIONS);
       document.getElementById('instructions-display').textContent = DEFAULT_INSTRUCTIONS;
@@ -1621,6 +1685,8 @@ const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedM
     });
 
     document.getElementById('btn-start-fresh-100').addEventListener('click', () => {
+      if (!confirm('Clear ALL items and start fresh at #100?\n\nMake sure you have downloaded a Backup JSON first if you want to keep your data.')) return;
+      if (!confirm('REALLY?! Permanently erase EVERY item and photo from this device?')) return;
       items = [];
       saveItems();
       renderItems();
@@ -1629,6 +1695,8 @@ const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedM
     });
 
     document.getElementById('btn-settings-reset-demo').addEventListener('click', () => {
+      if (!confirm('Restore demo items (#100 & #101)?\n\nThis will overwrite all current items and photos on this device.')) return;
+      if (!confirm('REALLY?! Permanently replace your current inventory with the demo items?')) return;
       items = JSON.parse(JSON.stringify(SAMPLE_ITEMS));
       saveItems();
       renderItems();
